@@ -1,0 +1,35 @@
+# Security & Runtime Secrets — NEVER commit
+storage/.app.key
+.env
+*.env
+*.key
+
+# Protected runtime storage contents (keep folder structure & .htaccess)
+storage/logs/*
+storage/backups/*
+storage/uploads/*
+storage/invoices/*
+storage/exports/*
+storage/ai-cache/*
+storage/temp/*
+!storage/logs/.gitkeep
+!storage/backups/.gitkeep
+!storage/uploads/.gitkeep
+!storage/invoices/.gitkeep
+!storage/exports/.gitkeep
+!storage/ai-cache/.gitkeep
+!storage/temp/.gitkeep
+!storage/.htaccess
+
+# Local archives & logs
+*.log
+*.ybtbackup
+*.ybtbackup.gz
+*.ybtbackup.json
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

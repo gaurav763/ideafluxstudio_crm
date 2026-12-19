@@ -1,0 +1,16 @@
+/* Ideafluxstudio_crm — Print Stylesheet */
+@media print {
+  .sidebar, .topbar, .demo-banner, .app-footer, .page-actions, .no-print, .flash-stack, .toast-container, .filter-bar, .pagination-bar, .tabs {
+    display: none !important;
+  }
+  .app-main { margin-left: 0 !important; }
+  .app-content { padding: 0 !important; }
+  body { background: #FFFFFF !important; color: #000000 !important; font-size: 12px !important; }
+  .doc-sheet, .card {
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    max-width: none !important;
+  }
+  .data-table th { background: #F1F5F9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

@@ -1,0 +1,42 @@
+/* Ideafluxstudio_crm — Responsive Breakpoints */
+
+@media (max-width: 1200px) {
+  .kpi-grid, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .settings-layout { grid-template-columns: 200px minmax(0, 1fr); }
+}
+
+@media (max-width: 960px) {
+  .sidebar {
+    transform: translateX(-100%);
+    width: 264px !important;
+  }
+  .sidebar.mobile-open { transform: translateX(0); }
+  .sidebar-backdrop.open { display: block; }
+  .sidebar-toggle-btn { display: none; }
+  .sidebar-mobile-close { display: inline-flex; }
+  .app-main { margin-left: 0 !important; }
+  .mobile-menu-btn { display: inline-flex; }
+  .topbar-biz-pill { display: none; }
+  .settings-layout { grid-template-columns: 1fr; }
+  .settings-nav { position: static; flex-direction: row; overflow-x: auto; }
+  .settings-nav a { white-space: nowrap; }
+  .ai-workspace { grid-template-columns: 1fr; height: auto; min-height: 70vh; }
+  .ai-sidebar { max-height: 200px; }
+  .span-2 { grid-column: auto; }
+}
+
+@media (max-width: 680px) {
+  .app-content { padding: 14px; }
+  .topbar { padding: 0 12px; gap: 8px; }
+  .hide-sm { display: none !important; }
+  .kpi-grid, .grid-4, .grid-3, .grid-2, .form-grid, .form-grid-3 { grid-template-columns: 1fr; }
+  .doc-sheet { padding: 18px; }
+  .doc-header { flex-direction: column; }
+  .filter-bar { padding: 10px 12px; }
+  .filter-bar .form-control, .filter-bar .form-select, .filter-search { width: 100%; min-width: 0 !important; max-width: none; }
+  .page-header { flex-direction: column; align-items: stretch; }
+  .page-actions { justify-content: flex-start; }
+  .ai-msg { max-width: 100%; }
+  .notif-menu { width: min(320px, calc(100vw - 24px)); right: -40px; }
+}

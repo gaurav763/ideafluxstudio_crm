@@ -1,0 +1,73 @@
+/* Ideafluxstudio_crm — Theme Tokens (No gradients, no neon) */
+:root {
+  --primary: #0EA5E9;
+  --primary-dark: #075985;
+  --primary-soft: #E0F2FE;
+  --accent: #0284C7;
+  --bg-page: #F8FAFC;
+  --bg-sidebar: #FFFFFF;
+  --bg-card: #FFFFFF;
+  --bg-subtle: #F1F5F9;
+  --text-main: #0F172A;
+  --text-muted: #64748B;
+  --border: #E2E8F0;
+  --border-strong: #CBD5E1;
+  --success: #16A34A;
+  --success-soft: #DCFCE7;
+  --warning: #EAB308;
+  --warning-text: #854D0E;
+  --warning-soft: #FEF9C3;
+  --danger: #DC2626;
+  --danger-soft: #FEE2E2;
+  --info-soft: #E0F2FE;
+  --neutral: #475569;
+  --neutral-soft: #F1F5F9;
+  --font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --base-size: 14px;
+  --line-height: 1.5;
+  --sidebar-w: 248px;
+  --topbar-h: 60px;
+  --radius: 8px;
+  --radius-sm: 6px;
+  --card-gap: 20px;
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.08);
+  --shadow-md: 0 12px 32px rgba(15, 23, 42, 0.14);
+}
+
+html[data-theme="dark"] {
+  --bg-page: #0B1120;
+  --bg-sidebar: #111827;
+  --bg-card: #111827;
+  --bg-subtle: #1E293B;
+  --text-main: #F8FAFC;
+  --text-muted: #94A3B8;
+  --border: #1F2937;
+  --border-strong: #334155;
+  --primary-soft: rgba(14, 165, 233, 0.16);
+  --success-soft: rgba(22, 163, 74, 0.18);
+  --warning-soft: rgba(234, 179, 8, 0.18);
+  --warning-text: #FDE047;
+  --danger-soft: rgba(220, 38, 38, 0.18);
+  --info-soft: rgba(14, 165, 233, 0.16);
+  --neutral-soft: #1E293B;
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.55);
+}
+
+/* Light/dark toggle icon visibility */
+html[data-theme="dark"] .icon-light { display: none; }
+html[data-theme="dark"] .icon-dark { display: inline-flex; }
+html:not([data-theme="dark"]) .icon-dark { display: none; }
+html:not([data-theme="dark"]) .icon-light { display: inline-flex; }
+
+/* Density & row height presets */
+body.density-compact { --card-gap: 12px; }
+body.density-spacious { --card-gap: 28px; }
+body.rows-compact td, body.rows-compact th { padding: 7px 12px; }
+body.rows-comfortable td, body.rows-comfortable th { padding: 15px 16px; }
+body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::after {
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+}

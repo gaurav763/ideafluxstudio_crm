@@ -19,4 +19,10 @@ Set these in Vercel > Project > Settings > Environment Variables, for Production
 
 Environment variables only reach the PHP runtime through a new deployment. Editing them does nothing to the running site until you redeploy: Deployments > the latest deployment > ... > Redeploy. A push to main also deploys.
 
-## First-time databa
+## Function region
+
+Run the functions in the same region as the database. A database in Singapore with functions in Washington, D.C. costs roughly three seconds per page in round trips. Set it in Project Settings > Functions > Function Region > Asia Pacific > Singapore, then redeploy. A new deployment is required for a region change to take effect.
+
+## First-time database setup
+
+Import database/schema.sql once into an empty database. It creates the schema only, with no accounts. Create the owner user next, either with database/seed.php on a machine that has PHP, or by inserting a users row with a PHP password_hash() value. The demo logins from the seeder, owner@ybt.demo / Owner@12345 and manager@ybt.demo / Manager@12345, must be changed before any real client data goes in.

@@ -112,6 +112,9 @@ function app_log(string $level, string $message, array $context = []): void
         $context ? ' ' . json_encode($context, JSON_UNESCAPED_SLASHES) : ''
     );
     @file_put_contents($file, $line, FILE_APPEND | LOCK_EX);
+    if (!empty(app_config('app.is_vercel'))) {
+        @error_log(trim($line));
+    }
 }
 
 function is_https(): bool

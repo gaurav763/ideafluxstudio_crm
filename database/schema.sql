@@ -620,6 +620,14 @@ CREATE TABLE IF NOT EXISTS `schema_migrations` (
   PRIMARY KEY (`version`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `php_sessions` (
+  `id` VARCHAR(128) NOT NULL,
+  `data` MEDIUMTEXT NOT NULL,
+  `updated_at` INT UNSIGNED NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_ps_upd` (`updated_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- 28. Idempotency Keys
 CREATE TABLE IF NOT EXISTS `idempotency_keys` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,

@@ -117,7 +117,8 @@ function app_log(string $level, string $message, array $context = []): void
 function is_https(): bool
 {
     return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-        || ((int)($_SERVER['SERVER_PORT'] ?? 80) === 443);
+        || ((int)($_SERVER['SERVER_PORT'] ?? 80) === 443)
+        || (strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https');
 }
 
 function get_setting(int $businessId, string $category, string $key, mixed $default = null): mixed

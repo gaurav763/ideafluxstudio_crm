@@ -53,7 +53,15 @@ set_exception_handler(static function (Throwable $ex): void {
     exit;
 });
 
-// Secure session initialization
+// Ensure writable storage directories exist (especially on serverless /tmp)
+foreach (['root', 'invoices', 'uploads', 'exports', 'backups', 'logs', 'ai_cache', 'temp'] as $sKey) {
+    $sDir = (string)app_config('storage.' . $sKey, '');
+    if ($sDir !== '' && !is_dir($sDir)) {
+        @mkdir($sDir, 0750, true);
+    }
+}
+
+// Secure session initialization (use DB-backed sessions on Vercel serverless for persistence across instances)
 if (session_status() === PHP_SESSION_NONE) {
     $sessName = (string)app_config('session.name', 'YBTMGMT_SESSID');
     session_name($sessName);
@@ -67,6 +75,38 @@ if (session_status() === PHP_SESSION_NONE) {
     ]);
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
+    if (!empty(app_config('app.is_vercel'))) {
+        try {
+            $pdo = DB::conn();
+            $pdo->exec('CREATE TABLE IF NOT EXISTS `php_sessions` (`id` VARCHAR(128) NOT NULL PRIMARY KEY, `data` MEDIUMTEXT NOT NULL, `updated_at` INT UNSIGNED NOT NULL, KEY `idx_ps_upd` (`updated_at`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+            session_set_save_handler(
+                static fn(string $path, string $name): bool => true,
+                static fn(): bool => true,
+                static function (string $id) use ($pdo): string {
+                    $st = $pdo->prepare('SELECT `data` FROM `php_sessions` WHERE `id` = ?');
+                    $st->execute([$id]);
+                    $val = $st->fetchColumn();
+                    return is_string($val) ? $val : '';
+                },
+                static function (string $id, string $data) use ($pdo): bool {
+                    $st = $pdo->prepare('INSERT INTO `php_sessions` (`id`, `data`, `updated_at`) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE `data` = VALUES(`data`), `updated_at` = VALUES(`updated_at`)');
+                    return $st->execute([$id, $data, time()]);
+                },
+                static function (string $id) use ($pdo): bool {
+                    $st = $pdo->prepare('DELETE FROM `php_sessions` WHERE `id` = ?');
+                    return $st->execute([$id]);
+                },
+                static function (int $maxLife) use ($pdo): int|false {
+                    $st = $pdo->prepare('DELETE FROM `php_sessions` WHERE `updated_at` < ?');
+                    $st->execute([time() - $maxLife]);
+                    return $st->rowCount();
+                }
+            );
+        } catch (Throwable $e) {
+            app_log('warning', 'DB session handler unavailable, falling back to /tmp: ' . $e->getMessage());
+            @session_save_path(sys_get_temp_dir());
+        }
+    }
     session_start();
 }
 

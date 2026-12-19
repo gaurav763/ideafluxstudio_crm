@@ -25,12 +25,17 @@ final class DB
         );
 
         try {
-            self::$pdo = new PDO($dsn, $cfg['user'], $cfg['pass'], [
+            $options = [
                 PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_EMULATE_PREPARES   => false,
                 PDO::ATTR_STRINGIFY_FETCHES  => false,
-            ]);
+                PDO::ATTR_TIMEOUT            => 8,
+            ];
+            if (!empty($cfg['ssl']) && defined('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')) {
+                $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
+            }
+            self::$pdo = new PDO($dsn, $cfg['user'], $cfg['pass'], $options);
         } catch (PDOException $e) {
             app_log('error', 'Database connection failed: ' . $e->getMessage());
             http_response_code(500);

@@ -1,0 +1,17 @@
+.git
+.gitignore
+.env
+*.env
+*.key
+storage/.app.key
+storage/logs/*
+storage/backups/*
+storage/uploads/*
+storage/exports/*
+storage/invoices/*
+storage/ai-cache/*
+storage/temp/*
+*.log
+*.ybtbackup
+*.ybtbackup.gz
+*.ybtbackup.json

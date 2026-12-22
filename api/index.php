@@ -79,6 +79,7 @@ $pageRoutes = [
     '/download.php'        => 'download.php',
     '/admin.php'           => 'admin.php',
     '/admin-console.php'   => 'admin-console.php',
+    '/pay.php'             => 'pay.php',
 ];
 
 if (isset($pageRoutes[$uriPath])) {

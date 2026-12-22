@@ -130,8 +130,8 @@ if (is_post()) {
 
             $login = auth_attempt_login($email, $password, false);
             if ($login['ok']) {
-                flash('success', 'Your workspace is ready. Start by adding a customer or a lead.');
-                redirect('dashboard.php');
+                flash('success', 'Your workspace is ready. One last step: your subscription details.');
+                redirect('pay.php');
             }
             flash('success', 'Workspace created. Please sign in.');
             redirect('login.php');

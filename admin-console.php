@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/includes/bootstrap.php';
 require_once __DIR__ . '/includes/platform-admin.php';
+require_once __DIR__ . '/includes/billing.php';
 
 $admin = pa_require();
 
@@ -40,6 +41,24 @@ if (is_post()) {
             DB::query('UPDATE platform_admins SET password_hash = ? WHERE id = ?', [password_hash($new, PASSWORD_DEFAULT), (int)$admin['id']]);
             app_log('info', 'Platform admin password changed: ' . $admin['email']);
             $notice = 'Admin password updated.';
+        }
+    }
+
+    if ($action === 'mark_paid' || $action === 'mark_unpaid') {
+        $id = safe_int($_POST['business_id'] ?? 0);
+        $biz = DB::fetchOne('SELECT id, name FROM businesses WHERE id = ?', [$id]);
+        if ($biz) {
+            if ($action === 'mark_paid') {
+                billing_set_paid((int)$biz['id'], (string)$admin['email']);
+                log_activity((int)$biz['id'], null, 'billing.marked_paid', 'Subscription marked paid by operator: ' . $biz['name'], 'business', (int)$biz['id']);
+                app_log('info', 'Operator ' . $admin['email'] . ' marked workspace ' . $biz['name'] . ' as paid');
+                $notice = 'Marked "' . $biz['name'] . '" as paid for 30 days.';
+            } else {
+                billing_set_unpaid((int)$biz['id'], (string)$admin['email']);
+                log_activity((int)$biz['id'], null, 'billing.marked_unpaid', 'Subscription marked unpaid by operator: ' . $biz['name'], 'business', (int)$biz['id']);
+                app_log('info', 'Operator ' . $admin['email'] . ' marked workspace ' . $biz['name'] . ' as unpaid');
+                $notice = 'Marked "' . $biz['name'] . '" as unpaid.';
+            }
         }
     }
 
@@ -208,7 +227,7 @@ function pc_card(string $label, string $value, string $sub = ''): void
 
   <div class="pc-panel">
     <h2>Workspaces</h2>
-    <p class="pc-note" style="margin-top:-6px;margin-bottom:12px;">Plan shows "not connected" because billing is not wired up yet. Signup and login times are shown in IST.</p>
+    <p class="pc-note" style="margin-top:-6px;margin-bottom:12px;">Plan status is set by hand: when a customer's UPI payment lands, press "Mark as paid" and it runs for 30 days. Signup and login times are shown in IST.</p>
     <table class="pc-table">
       <thead>
         <tr>
@@ -241,14 +260,22 @@ function pc_card(string $label, string $value, string $sub = ''): void
         <tr>
           <td>
             <strong><?= e((string)$w['name']) ?></strong>
-            <div class="pc-muted">#<?= (int)$w['id'] ?><?= (int)$w['is_demo_mode'] === 1 ? ' · demo mode' : '' ?></div>
+            <div class="pc-muted">#<?= (int)$w['id'] ?> · <?= e(billing_ref_code((int)$w['id'])) ?><?= (int)$w['is_demo_mode'] === 1 ? ' · demo mode' : '' ?></div>
           </td>
           <td>
             <?= e((string)($w['owner_full_name'] ?: $w['owner_name'] ?: '—')) ?>
             <div class="pc-muted"><?= e((string)($w['owner_email'] ?: $w['business_email'] ?: '—')) ?></div>
           </td>
           <td><?= e(pa_ist((string)$w['created_at'])) ?></td>
-          <td><span class="pc-badge pc-warn">Not connected</span></td>
+          <td>
+            <?php $billing = billing_status((int)$w['id']); ?>
+            <?php if ($billing['status'] === 'paid'): ?>
+              <span class="pc-badge pc-ok">Paid</span>
+              <div class="pc-muted"><?= $billing['paid_until'] !== '' ? 'until ' . e(date('d M Y', strtotime($billing['paid_until']))) : '' ?></div>
+            <?php else: ?>
+              <span class="pc-badge pc-warn">Unpaid</span>
+            <?php endif; ?>
+          </td>
           <td><?= (int)$w['user_count'] ?></td>
           <td><?= (int)$w['customer_count'] ?></td>
           <td><?= (int)$w['lead_count'] ?></td>
@@ -266,6 +293,17 @@ function pc_card(string $label, string $value, string $sub = ''): void
           </td>
           <td>
             <div class="pc-actions">
+              <form method="post" action="<?= e(app_url('admin-console.php')) ?>" style="margin:0;">
+                <?= csrf_field() ?>
+                <input type="hidden" name="business_id" value="<?= (int)$w['id'] ?>">
+                <?php if (billing_status((int)$w['id'])['status'] === 'paid'): ?>
+                  <input type="hidden" name="action" value="mark_unpaid">
+                  <button type="submit" class="pc-btn">Mark unpaid</button>
+                <?php else: ?>
+                  <input type="hidden" name="action" value="mark_paid">
+                  <button type="submit" class="pc-btn" style="border-color:#86EFAC;color:#166534;font-weight:600;">Mark as paid</button>
+                <?php endif; ?>
+              </form>
               <form method="post" action="<?= e(app_url('admin-console.php')) ?>" style="margin:0;">
                 <?= csrf_field() ?>
                 <input type="hidden" name="business_id" value="<?= (int)$w['id'] ?>">

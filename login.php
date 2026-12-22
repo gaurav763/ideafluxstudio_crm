@@ -2,7 +2,8 @@
 require_once __DIR__ . '/includes/bootstrap.php';
 
 if (auth_check()) {
-    redirect('dashboard.php');
+    $signedIn = current_user();
+    redirect(($signedIn !== null && billing_is_active((int)$signedIn['business_id'])) ? 'dashboard.php' : 'pending.php');
 }
 
 $error = '';
@@ -16,6 +17,11 @@ if (is_post()) {
 
     $res = auth_attempt_login($emailValue, $password, $remember);
     if ($res['ok']) {
+        // Payment comes before use: an unpaid workspace goes to the pending page, not the app.
+        if (!billing_is_active((int)$res['user']['business_id'])) {
+            unset($_SESSION['intended_url']);
+            redirect('pending.php');
+        }
         $intended = (string)($_SESSION['intended_url'] ?? '');
         unset($_SESSION['intended_url']);
         if ($intended !== '' && str_starts_with($intended, '/') && !str_contains($intended, 'login.php') && !str_contains($intended, 'logout.php')) {

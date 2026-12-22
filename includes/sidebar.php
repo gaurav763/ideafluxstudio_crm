@@ -65,6 +65,10 @@ if (is_owner($layoutUser)) {
   </nav>
 
   <div class="sidebar-footer">
+    <a href="<?= e(app_url('pay.php')) ?>" class="nav-item<?= active_nav('pay.php') ?>" title="Subscription & Payment">
+      <span class="nav-icon"><?= icon('credit-card', 18) ?></span>
+      <span class="nav-label">Subscription</span>
+    </a>
     <a href="<?= e(app_url('settings.php?tab=help')) ?>" class="nav-item" title="Help & User Manual">
       <span class="nav-icon"><?= icon('book', 18) ?></span>
       <span class="nav-label">Help Manual</span>

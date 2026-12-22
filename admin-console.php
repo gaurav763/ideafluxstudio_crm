@@ -227,7 +227,7 @@ function pc_card(string $label, string $value, string $sub = ''): void
 
   <div class="pc-panel">
     <h2>Workspaces</h2>
-    <p class="pc-note" style="margin-top:-6px;margin-bottom:12px;">Plan status is set by hand: when a customer's UPI payment lands, press "Mark as paid" and it runs for 30 days. Signup and login times are shown in IST.</p>
+    <p class="pc-note" style="margin-top:-6px;margin-bottom:12px;">Payment comes before use: a workspace can sign in but stays locked until you press "Mark as paid", and each payment runs for 30 days. When it runs out the workspace locks again until you mark the next payment. Signup and login times are shown in IST.</p>
     <table class="pc-table">
       <thead>
         <tr>
@@ -269,11 +269,18 @@ function pc_card(string $label, string $value, string $sub = ''): void
           <td><?= e(pa_ist((string)$w['created_at'])) ?></td>
           <td>
             <?php $billing = billing_status((int)$w['id']); ?>
-            <?php if ($billing['status'] === 'paid'): ?>
+            <?php if (!empty($billing['permanent'])): ?>
+              <span class="pc-badge pc-ok">Owner</span>
+              <div class="pc-muted">always active</div>
+            <?php elseif (!empty($billing['active'])): ?>
               <span class="pc-badge pc-ok">Paid</span>
               <div class="pc-muted"><?= $billing['paid_until'] !== '' ? 'until ' . e(date('d M Y', strtotime($billing['paid_until']))) : '' ?></div>
+            <?php elseif (!empty($billing['expired'])): ?>
+              <span class="pc-badge pc-off">Expired</span>
+              <div class="pc-muted"><?= $billing['paid_until'] !== '' ? 'on ' . e(date('d M Y', strtotime($billing['paid_until']))) : '' ?></div>
             <?php else: ?>
               <span class="pc-badge pc-warn">Unpaid</span>
+              <div class="pc-muted">locked</div>
             <?php endif; ?>
           </td>
           <td><?= (int)$w['user_count'] ?></td>
@@ -296,12 +303,14 @@ function pc_card(string $label, string $value, string $sub = ''): void
               <form method="post" action="<?= e(app_url('admin-console.php')) ?>" style="margin:0;">
                 <?= csrf_field() ?>
                 <input type="hidden" name="business_id" value="<?= (int)$w['id'] ?>">
-                <?php if (billing_status((int)$w['id'])['status'] === 'paid'): ?>
-                  <input type="hidden" name="action" value="mark_unpaid">
-                  <button type="submit" class="pc-btn">Mark unpaid</button>
-                <?php else: ?>
-                  <input type="hidden" name="action" value="mark_paid">
-                  <button type="submit" class="pc-btn" style="border-color:#86EFAC;color:#166534;font-weight:600;">Mark as paid</button>
+                <?php if (empty($billing['permanent'])): ?>
+                  <?php if (!empty($billing['active'])): ?>
+                    <input type="hidden" name="action" value="mark_unpaid">
+                    <button type="submit" class="pc-btn">Mark unpaid</button>
+                  <?php else: ?>
+                    <input type="hidden" name="action" value="mark_paid">
+                    <button type="submit" class="pc-btn" style="border-color:#86EFAC;color:#166534;font-weight:600;">Mark as paid</button>
+                  <?php endif; ?>
                 <?php endif; ?>
               </form>
               <form method="post" action="<?= e(app_url('admin-console.php')) ?>" style="margin:0;">

@@ -20,7 +20,7 @@ if (!is_owner($user)) {
 $bizId = (int)$user['business_id'];
 $plan = billing_plan();
 $status = billing_status($bizId);
-$paid = $status['status'] === 'paid';
+$paid = $status['active'];
 $configured = billing_configured();
 $ref = $status['ref'];
 $upiUrl = $configured ? billing_upi_url($bizId) : '';
@@ -79,6 +79,15 @@ $upiUrl = $configured ? billing_upi_url($bizId) : '';
     </div>
   <?php endif; ?>
 
+  <?php if (!$paid): ?>
+    <div class="pay-card" style="border-color:#FDE68A;background:#FFFBEB;">
+      <p class="pay-note" style="margin:0;color:#92400E;">
+        <strong>Your workspace is locked until this payment is received.</strong>
+        You can sign in, but the app opens only after we confirm the money arrived.
+      </p>
+    </div>
+  <?php endif; ?>
+
   <div class="pay-card">
     <div class="pay-plan">
       <h2>
@@ -111,8 +120,8 @@ $upiUrl = $configured ? billing_upi_url($bizId) : '';
       <?php if (!$configured): ?>
         <h2 style="margin:0;font-size:1rem;">Payments are not open yet</h2>
         <p class="pay-note">
-          Your workspace is ready to use right now, free of charge. Online payment is being switched on,
-          and your reference code above is saved with your workspace for when it is.
+          Online payment is being switched on. Your workspace stays locked until the first payment
+          is received, and your reference code above is saved with it for when it is.
         </p>
       <?php else: ?>
         <h2 style="margin:0;font-size:1rem;">Pay <?= e(billing_price_label()) ?> with UPI</h2>

@@ -100,8 +100,11 @@ $demoEnabled = (int)DB::fetchValue('SELECT COUNT(*) FROM businesses WHERE is_dem
       </div>
     <?php endif; ?>
 
-    <p class="text-xs text-muted text-center mt-4 mb-0">
-      No public registration. Accounts are provisioned by the business Owner.
+    <p class="text-sm text-center mt-4 mb-0">
+      New here? <a href="<?= e(app_url('signup.php')) ?>">Create a workspace</a>
+    </p>
+    <p class="text-xs text-muted text-center mt-2 mb-0">
+      Manager accounts are created by the business Owner.
     </p>
   </div>
 </div>

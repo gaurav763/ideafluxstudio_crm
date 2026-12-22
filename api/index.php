@@ -80,6 +80,7 @@ $pageRoutes = [
     '/admin.php'           => 'admin.php',
     '/admin-console.php'   => 'admin-console.php',
     '/pay.php'             => 'pay.php',
+    '/pending.php'         => 'pending.php',
 ];
 
 if (isset($pageRoutes[$uriPath])) {

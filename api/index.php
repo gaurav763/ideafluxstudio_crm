@@ -77,6 +77,8 @@ $pageRoutes = [
     '/profile.php'         => 'profile.php',
     '/settings.php'        => 'settings.php',
     '/download.php'        => 'download.php',
+    '/admin.php'           => 'admin.php',
+    '/admin-console.php'   => 'admin-console.php',
 ];
 
 if (isset($pageRoutes[$uriPath])) {

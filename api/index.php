@@ -56,6 +56,7 @@ $pageRoutes = [
     '/logout.php'          => 'logout.php',
     '/forgot-password.php' => 'forgot-password.php',
     '/reset-password.php'  => 'reset-password.php',
+    '/signup.php'          => 'signup.php',
     '/dashboard.php'       => 'dashboard.php',
     '/customers.php'       => 'customers.php',
     '/customer-view.php'   => 'customer-view.php',

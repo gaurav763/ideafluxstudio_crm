@@ -75,6 +75,12 @@ function auth_require(): array
         $_SESSION['intended_url'] = $_SERVER['REQUEST_URI'] ?? app_url('dashboard.php');
         redirect('login.php');
     }
+
+    // Payment comes before use: an unpaid or expired workspace only reaches the pay pages.
+    if (function_exists('billing_gate')) {
+        billing_gate($user);
+    }
+
     return $user;
 }
 

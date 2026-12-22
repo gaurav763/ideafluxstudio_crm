@@ -130,7 +130,7 @@ if (is_post()) {
 
             $login = auth_attempt_login($email, $password, false);
             if ($login['ok']) {
-                flash('success', 'Your workspace is ready. One last step: your subscription details.');
+                flash('success', 'Workspace created. Pay the first month to unlock it.');
                 redirect('pay.php');
             }
             flash('success', 'Workspace created. Please sign in.');

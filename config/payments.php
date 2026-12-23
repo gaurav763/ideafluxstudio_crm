@@ -15,6 +15,7 @@ declare(strict_types=1);
 return [
     'upi_id'      => getenv('YBT_UPI_ID') ?: '',   // <-- paste the UPI ID between the quotes
     'owner_business_ids' => [1],   // workspaces that never pay: the platform owner's own workspace (#1)
+    'trial_days'  => 7,             // free days every new workspace gets before the first payment
     'payee_name'  => 'IdeaFlux Studio',
     'plan_name'   => 'IdeaFlux CRM',
     'plan_price'  => 499.00,

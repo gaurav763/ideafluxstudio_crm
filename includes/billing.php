@@ -1,11 +1,12 @@
 <?php
 /**
  * Subscription helpers: the plan, the per-workspace reference code, the UPI payment
- * intent, and whether a workspace is active.
+ * intent, the free trial, and whether a workspace is open.
  *
- * Payment comes before use: a workspace can sign in, but every app screen stays closed
- * until the operator marks the subscription paid in the operator console. Confirmation
- * is manual for now, and each payment runs for 30 days.
+ * A workspace starts with a 7-day free trial. While the trial runs, or after the
+ * operator marks a payment received, every screen is open. Once the trial ends or a
+ * paid run expires, the workspace locks and the owner is sent to the pay page until
+ * the next payment is confirmed.
  */
 
 declare(strict_types=1);
@@ -24,6 +25,7 @@ function billing_plan(): array
             'plan_period'        => 'month',
             'plan_benefits'      => [],
             'owner_business_ids' => [1],
+            'trial_days'         => 7,
         ], is_array($loaded) ? $loaded : []);
     }
     return $plan;
@@ -69,38 +71,86 @@ function billing_is_owner_business(int $businessId): bool
     return in_array($businessId, billing_owner_business_ids(), true);
 }
 
+function billing_trial_days(): int
+{
+    $days = (int)(billing_plan()['trial_days'] ?? 7);
+    return $days > 0 ? $days : 7;
+}
+
+/** When the free trial ends. Created on first use so older workspaces get one too. */
+function billing_trial_end(int $businessId): string
+{
+    $end = (string)get_setting($businessId, 'billing', 'trial_ends_at', '');
+    if ($end === '') {
+        $end = date('Y-m-d H:i:s', strtotime('+' . billing_trial_days() . ' days'));
+        set_setting($businessId, 'billing', 'trial_ends_at', $end);
+    }
+    return $end;
+}
+
+function billing_start_trial(int $businessId): void
+{
+    set_setting($businessId, 'billing', 'trial_ends_at', date('Y-m-d H:i:s', strtotime('+' . billing_trial_days() . ' days')));
+}
+
+/** Operator control: cut a trial short so the workspace locks straight away. */
+function billing_end_trial_now(int $businessId): void
+{
+    set_setting($businessId, 'billing', 'trial_ends_at', date('Y-m-d H:i:s', strtotime('-1 minute')));
+}
+
+/** Whole days left in the trial, counting a part day as one. 0 means the trial is over. */
+function billing_trial_days_left(string $trialEnd): int
+{
+    $ts = strtotime($trialEnd);
+    if ($ts === false) {
+        return 0;
+    }
+    $left = $ts - time();
+    return $left > 0 ? (int)ceil($left / 86400) : 0;
+}
+
 /**
- * Everything the pay page, the console and the access gate need to know.
- * "active" is the flag that decides whether the workspace can be used.
+ * Everything the pay page, the dashboard, the console and the access gate need.
+ * "state" is one of owner, trial, paid, expired, locked; "active" decides access.
  */
 function billing_status(int $businessId): array
 {
     $status    = (string)get_setting($businessId, 'billing', 'status', 'unpaid');
     $paidUntil = (string)get_setting($businessId, 'billing', 'paid_until', '');
     $permanent = billing_is_owner_business($businessId);
+    $trialEnd  = $permanent ? '' : billing_trial_end($businessId);
+    $trialLeft = $trialEnd !== '' ? billing_trial_days_left($trialEnd) : 0;
 
-    $active  = false;
-    $expired = false;
     if ($permanent) {
+        $state  = 'owner';
+        $active = true;
+    } elseif ($status === 'paid' && ($paidUntil === '' || strtotime($paidUntil) > time())) {
+        $state  = 'paid';
+        $active = true;
+    } elseif ($trialLeft > 0) {
+        $state  = 'trial';
         $active = true;
     } elseif ($status === 'paid') {
-        if ($paidUntil === '') {
-            $active = true;
-        } else {
-            $active  = strtotime($paidUntil) > time();
-            $expired = !$active;
-        }
+        $state  = 'expired';
+        $active = false;
+    } else {
+        $state  = 'locked';
+        $active = false;
     }
 
     return [
-        'status'     => $permanent ? 'paid' : $status,
-        'active'     => $active,
-        'expired'    => $expired,
-        'permanent'  => $permanent,
-        'paid_at'    => (string)get_setting($businessId, 'billing', 'paid_at', ''),
-        'paid_until' => $paidUntil,
-        'marked_by'  => (string)get_setting($businessId, 'billing', 'marked_by', ''),
-        'ref'        => billing_ref_code($businessId),
+        'status'          => $status,
+        'state'           => $state,
+        'active'          => $active,
+        'permanent'       => $permanent,
+        'expired'         => $state === 'expired',
+        'trial_ends_at'   => $trialEnd,
+        'trial_days_left' => $trialLeft,
+        'paid_at'         => (string)get_setting($businessId, 'billing', 'paid_at', ''),
+        'paid_until'      => $paidUntil,
+        'marked_by'       => (string)get_setting($businessId, 'billing', 'marked_by', ''),
+        'ref'             => billing_ref_code($businessId),
     ];
 }
 
@@ -112,7 +162,7 @@ function billing_is_active(int $businessId): bool
 
 function billing_is_paid(int $businessId): bool
 {
-    return billing_is_active($businessId);
+    return billing_status($businessId)['state'] === 'paid';
 }
 
 function billing_set_paid(int $businessId, string $markedBy, ?string $note = null): void
@@ -148,7 +198,7 @@ function billing_upi_url(int $businessId): string
     return 'upi://pay?' . http_build_query($params);
 }
 
-/** Pages a workspace may still open before it has paid. */
+/** Pages a workspace may still open when it is locked. */
 function billing_gate_exempt_pages(): array
 {
     return [
@@ -159,8 +209,9 @@ function billing_gate_exempt_pages(): array
 }
 
 /**
- * Access gate: signed in but unpaid means the pending and pay pages and nothing else.
- * Called from auth_require(), so it covers every page and API endpoint behind a login.
+ * Access gate: a locked or expired workspace reaches the pay page (owner) or the
+ * pending page (manager) and nothing else. Called from auth_require(), so it covers
+ * every page and API endpoint behind a login.
  */
 function billing_gate(array $user): void
 {
@@ -188,5 +239,8 @@ function billing_gate(array $user): void
         ], 402);
     }
 
+    if (is_owner($user)) {
+        redirect('pay.php');
+    }
     redirect('pending.php');
 }

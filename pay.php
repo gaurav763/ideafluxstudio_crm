@@ -225,5 +225,6 @@ if (is_post() && (string)($_POST['action'] ?? '') === 'subscribe') {
   </div>
   <form id="payLogout" method="post" action="<?= e(app_url('logout.php')) ?>" style="display:none;"><?= csrf_field() ?></form>
 </div>
+<div style="text-align:center;font-size:.78rem;color:#64748B;padding:18px 12px 26px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap;"><?= legal_footer_links() ?></div>
 </body>
 </html>

@@ -24,6 +24,41 @@ $paid = in_array($status['state'], ['paid', 'owner'], true);
 $configured = billing_configured();
 $ref = $status['ref'];
 $upiUrl = $configured ? billing_upi_url($bizId) : '';
+$rzpReady = razorpay_enabled();
+$rzpPlanPaise = (int)round(((float)$plan['plan_price']) * 100);
+$payError = '';
+$payNotice = '';
+
+// Coming back from Razorpay's hosted page: check the signature, then credit the month.
+// The webhook does the same thing from Razorpay's side; both are idempotent on the payment id.
+if (($_GET['rzp'] ?? '') === 'return') {
+    $rzpPaymentId = (string)($_GET['razorpay_payment_id'] ?? '');
+    $rzpSubId = (string)($_GET['razorpay_subscription_id'] ?? '');
+    $rzpSignature = (string)($_GET['razorpay_signature'] ?? '');
+    if ($rzpPaymentId !== '' && razorpay_verify_payment_signature($rzpPaymentId, $rzpSubId, $rzpSignature)) {
+        razorpay_apply_charge($bizId, $rzpPaymentId, $rzpPlanPaise, $rzpSubId, 'razorpay checkout');
+        redirect('pay.php?rzp=done');
+    }
+    if ($rzpPaymentId !== '') {
+        redirect('pay.php?rzp=pending');
+    }
+    redirect('pay.php');
+}
+if (($_GET['rzp'] ?? '') === 'done') {
+    $payNotice = 'Payment received. This workspace is open for another 30 days.';
+} elseif (($_GET['rzp'] ?? '') === 'pending') {
+    $payNotice = 'Razorpay is confirming the payment. This page shows the new state as soon as it lands, usually within a few seconds.';
+}
+
+// The subscribe button: open a monthly subscription and hand the owner to Razorpay.
+if (is_post() && (string)($_POST['action'] ?? '') === 'subscribe') {
+    csrf_require();
+    $start = razorpay_start_subscription($bizId, $user);
+    if (!empty($start['ok'])) {
+        redirect((string)$start['short_url']);
+    }
+    $payError = (string)($start['error'] ?? 'Razorpay could not start the subscription.');
+}
 ?><!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -71,11 +106,27 @@ $upiUrl = $configured ? billing_upi_url($bizId) : '';
     </div>
   </div>
 
+  <?php if ($payNotice !== ''): ?>
+    <div class="pay-card" style="border-color:#BAE6FD;background:#F0F9FF;">
+      <p class="pay-note" style="margin:0;color:#075985;"><?= e($payNotice) ?></p>
+    </div>
+  <?php endif; ?>
+
+  <?php if ($payError !== ''): ?>
+    <div class="pay-card" style="border-color:#FECACA;background:#FEF2F2;">
+      <p class="pay-note" style="margin:0;color:#991B1B;"><?= e($payError) ?></p>
+    </div>
+  <?php endif; ?>
+
   <?php if ($paid): ?>
     <div class="pay-card" style="border-color:#BBF7D0;background:#F0FDF4;">
       <h2 style="margin:0;font-size:1.05rem;color:#166534;">Subscription active</h2>
       <p class="pay-note" style="margin-top:6px;color:#166534;">
         Paid<?= $status['paid_until'] !== '' ? ' until ' . e(date('d M Y', strtotime($status['paid_until']))) : '' ?>. Nothing to do.
+        <?php $rzpPaid = razorpay_payment_summary($bizId); ?>
+        <?php if ($rzpPaid['source'] !== '' && str_contains($rzpPaid['source'], 'razorpay')): ?>
+          Your subscription renews automatically through Razorpay.
+        <?php endif; ?>
       </p>
     </div>
   <?php endif; ?>
@@ -127,7 +178,27 @@ $upiUrl = $configured ? billing_upi_url($bizId) : '';
 
   <?php if (!$paid): ?>
     <div class="pay-card">
-      <?php if (!$configured): ?>
+      <?php if ($rzpReady): ?>
+        <h2 style="margin:0;font-size:1rem;">Pay <?= e(billing_price_label()) ?> and keep working</h2>
+        <p class="pay-note" style="margin-top:6px;">
+          Card, UPI, netbanking or wallet. It renews every month on its own until you cancel,
+          and the workspace stays open the whole time.
+        </p>
+        <form method="post" action="<?= e(app_url('pay.php')) ?>" style="margin-top:14px;">
+          <?= csrf_field() ?>
+          <input type="hidden" name="action" value="subscribe">
+          <button type="submit" class="pay-cta" style="width:100%;border:0;cursor:pointer;font-family:inherit;">
+            Subscribe — <?= e('₹' . number_format((float)$plan['plan_price'], 0)) ?> a month
+          </button>
+        </form>
+        <p class="pay-note" style="text-align:center;">Secured by Razorpay. Cancel any month.</p>
+        <?php $rzpInfo = razorpay_payment_summary($bizId); ?>
+        <?php if (!$paid && $rzpInfo['subscription_id'] !== '' && $rzpInfo['status'] === 'created'): ?>
+          <p class="pay-note" style="text-align:center;">
+            A payment for this workspace is still waiting to be completed. Press the button again to finish it.
+          </p>
+        <?php endif; ?>
+      <?php elseif (!$configured): ?>
         <h2 style="margin:0;font-size:1rem;">Payments are not open yet</h2>
         <p class="pay-note">
           Online payment is being switched on. Your reference code above is saved with this workspace

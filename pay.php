@@ -58,6 +58,7 @@ $upiUrl = $configured ? billing_upi_url($bizId) : '';
     .pay-badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.72rem;font-weight:600;margin-left:8px;vertical-align:middle}
     .pay-badge-ok{background:#DCFCE7;color:#166534}
     .pay-badge-wait{background:#FEF3C7;color:#92400E}
+    .pay-badge-trial{background:#DBEAFE;color:#1E40AF}
   </style>
 </head>
 <body style="background:#F8FAFC;">
@@ -79,7 +80,14 @@ $upiUrl = $configured ? billing_upi_url($bizId) : '';
     </div>
   <?php endif; ?>
 
-  <?php if (!$paid): ?>
+  <?php if ($status['state'] === 'trial'): ?>
+    <div class="pay-card" style="border-color:#BAE6FD;background:#F0F9FF;">
+      <p class="pay-note" style="margin:0;color:#075985;">
+        <strong>Free trial: <?= (int)$status['trial_days_left'] ?> day<?= (int)$status['trial_days_left'] === 1 ? '' : 's' ?> left.</strong>
+        Everything is open until <?= e(date('d M Y', strtotime((string)$status['trial_ends_at']))) ?>. Pay before then and nothing stops.
+      </p>
+    </div>
+  <?php elseif (!$paid): ?>
     <div class="pay-card" style="border-color:#FDE68A;background:#FFFBEB;">
       <p class="pay-note" style="margin:0;color:#92400E;">
         <strong>Your workspace is locked until this payment is received.</strong>
@@ -94,6 +102,8 @@ $upiUrl = $configured ? billing_upi_url($bizId) : '';
         <?= e((string)$plan['plan_name']) ?>
         <?php if ($paid): ?>
           <span class="pay-badge pay-badge-ok">Paid</span>
+        <?php elseif ($status['state'] === 'trial'): ?>
+          <span class="pay-badge pay-badge-trial">Trial · <?= (int)$status['trial_days_left'] ?> day<?= (int)$status['trial_days_left'] === 1 ? '' : 's' ?> left</span>
         <?php else: ?>
           <span class="pay-badge pay-badge-wait">Not paid yet</span>
         <?php endif; ?>
@@ -120,8 +130,8 @@ $upiUrl = $configured ? billing_upi_url($bizId) : '';
       <?php if (!$configured): ?>
         <h2 style="margin:0;font-size:1rem;">Payments are not open yet</h2>
         <p class="pay-note">
-          Online payment is being switched on. Your workspace stays locked until the first payment
-          is received, and your reference code above is saved with it for when it is.
+          Online payment is being switched on. Your reference code above is saved with this workspace
+          for when it is.
         </p>
       <?php else: ?>
         <h2 style="margin:0;font-size:1rem;">Pay <?= e(billing_price_label()) ?> with UPI</h2>

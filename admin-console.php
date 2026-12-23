@@ -62,6 +62,17 @@ if (is_post()) {
         }
     }
 
+    if ($action === 'end_trial') {
+        $id = safe_int($_POST['business_id'] ?? 0);
+        $biz = DB::fetchOne('SELECT id, name FROM businesses WHERE id = ?', [$id]);
+        if ($biz) {
+            billing_end_trial_now((int)$biz['id']);
+            log_activity((int)$biz['id'], null, 'billing.trial_ended', 'Free trial ended by operator: ' . $biz['name'], 'business', (int)$biz['id']);
+            app_log('info', 'Operator ' . $admin['email'] . ' ended the free trial for workspace ' . $biz['name']);
+            $notice = 'Ended the free trial for "' . $biz['name'] . '". The workspace is locked until it is marked paid.';
+        }
+    }
+
     if ($action === 'suspend' || $action === 'activate') {
         $id = safe_int($_POST['business_id'] ?? 0);
         $biz = DB::fetchOne('SELECT id, name FROM businesses WHERE id = ?', [$id]);
@@ -182,6 +193,7 @@ function pc_card(string $label, string $value, string $sub = ''): void
     .pc-ok{background:#DCFCE7;color:#166534}
     .pc-off{background:#FEE2E2;color:#991B1B}
     .pc-warn{background:#FEF3C7;color:#92400E}
+    .pc-trial{background:#DBEAFE;color:#1E40AF}
     .pc-muted{color:#94A3B8;font-size:.78rem}
     .pc-actions{display:flex;gap:6px;flex-wrap:wrap}
     .pc-btn{border:1px solid #CBD5E1;background:#fff;border-radius:6px;padding:4px 10px;font-size:.75rem;cursor:pointer}
@@ -227,7 +239,7 @@ function pc_card(string $label, string $value, string $sub = ''): void
 
   <div class="pc-panel">
     <h2>Workspaces</h2>
-    <p class="pc-note" style="margin-top:-6px;margin-bottom:12px;">Payment comes before use: a workspace can sign in but stays locked until you press "Mark as paid", and each payment runs for 30 days. When it runs out the workspace locks again until you mark the next payment. Signup and login times are shown in IST.</p>
+    <p class="pc-note" style="margin-top:-6px;margin-bottom:12px;">Every new workspace gets a 7-day free trial with full access. When the trial ends it locks and the customer lands on the pay page until you press "Mark as paid"; each payment then runs 30 days. Signup and login times are shown in IST.</p>
     <table class="pc-table">
       <thead>
         <tr>
@@ -269,18 +281,22 @@ function pc_card(string $label, string $value, string $sub = ''): void
           <td><?= e(pa_ist((string)$w['created_at'])) ?></td>
           <td>
             <?php $billing = billing_status((int)$w['id']); ?>
-            <?php if (!empty($billing['permanent'])): ?>
+            <?php if ($billing['state'] === 'owner'): ?>
               <span class="pc-badge pc-ok">Owner</span>
               <div class="pc-muted">always active</div>
-            <?php elseif (!empty($billing['active'])): ?>
+            <?php elseif ($billing['state'] === 'paid'): ?>
               <span class="pc-badge pc-ok">Paid</span>
-              <div class="pc-muted"><?= $billing['paid_until'] !== '' ? 'until ' . e(date('d M Y', strtotime($billing['paid_until']))) : '' ?></div>
-            <?php elseif (!empty($billing['expired'])): ?>
+              <div class="pc-muted">until <?= e(date('d M Y', strtotime($billing['paid_until']))) ?></div>
+            <?php elseif ($billing['state'] === 'trial'): ?>
+              <span class="pc-badge pc-trial">Trial</span>
+              <div class="pc-muted"><?= (int)$billing['trial_days_left'] ?> day<?= (int)$billing['trial_days_left'] === 1 ? '' : 's' ?> left</div>
+              <div class="pc-muted">ends <?= e(date('d M Y', strtotime((string)$billing['trial_ends_at']))) ?></div>
+            <?php elseif ($billing['state'] === 'expired'): ?>
               <span class="pc-badge pc-off">Expired</span>
-              <div class="pc-muted"><?= $billing['paid_until'] !== '' ? 'on ' . e(date('d M Y', strtotime($billing['paid_until']))) : '' ?></div>
+              <div class="pc-muted">on <?= e(date('d M Y', strtotime($billing['paid_until']))) ?></div>
             <?php else: ?>
-              <span class="pc-badge pc-warn">Unpaid</span>
-              <div class="pc-muted">locked</div>
+              <span class="pc-badge pc-warn">Locked</span>
+              <div class="pc-muted">trial ended <?= e(date('d M Y', strtotime((string)$billing['trial_ends_at']))) ?></div>
             <?php endif; ?>
           </td>
           <td><?= (int)$w['user_count'] ?></td>
@@ -303,8 +319,8 @@ function pc_card(string $label, string $value, string $sub = ''): void
               <form method="post" action="<?= e(app_url('admin-console.php')) ?>" style="margin:0;">
                 <?= csrf_field() ?>
                 <input type="hidden" name="business_id" value="<?= (int)$w['id'] ?>">
-                <?php if (empty($billing['permanent'])): ?>
-                  <?php if (!empty($billing['active'])): ?>
+                <?php if ($billing['state'] !== 'owner'): ?>
+                  <?php if ($billing['state'] === 'paid'): ?>
                     <input type="hidden" name="action" value="mark_unpaid">
                     <button type="submit" class="pc-btn">Mark unpaid</button>
                   <?php else: ?>
@@ -313,6 +329,14 @@ function pc_card(string $label, string $value, string $sub = ''): void
                   <?php endif; ?>
                 <?php endif; ?>
               </form>
+              <?php if ($billing['state'] === 'trial'): ?>
+                <form method="post" action="<?= e(app_url('admin-console.php')) ?>" style="margin:0;">
+                  <?= csrf_field() ?>
+                  <input type="hidden" name="business_id" value="<?= (int)$w['id'] ?>">
+                  <input type="hidden" name="action" value="end_trial">
+                  <button type="submit" class="pc-btn">End trial now</button>
+                </form>
+              <?php endif; ?>
               <form method="post" action="<?= e(app_url('admin-console.php')) ?>" style="margin:0;">
                 <?= csrf_field() ?>
                 <input type="hidden" name="business_id" value="<?= (int)$w['id'] ?>">

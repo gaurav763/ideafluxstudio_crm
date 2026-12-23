@@ -235,5 +235,6 @@ if (is_post()) {
 </div>
 <script src="<?= e(app_url('assets/js/theme.js')) ?>"></script>
 <script src="<?= e(app_url('assets/js/app.js')) ?>"></script>
+<div style="text-align:center;font-size:.78rem;color:#64748B;padding:18px 12px 26px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap;"><?= legal_footer_links() ?></div>
 </body>
 </html>

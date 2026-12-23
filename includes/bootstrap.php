@@ -34,6 +34,7 @@ require_once YBT_ROOT . '/includes/icons.php';
 require_once YBT_ROOT . '/includes/auth.php';
 require_once YBT_ROOT . '/includes/permissions.php';
 require_once YBT_ROOT . '/includes/billing.php';
+require_once YBT_ROOT . '/includes/razorpay.php';
 
 // Safe global exception handler (no raw stack traces in production UI)
 set_exception_handler(static function (Throwable $ex): void {

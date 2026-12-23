@@ -66,6 +66,8 @@ $bizName = (string)($user['business_name'] ?? 'Your workspace');
     <p class="pay-note" style="color:#92400E;">
       <?php if (!empty($status['expired']) && $status['paid_until'] !== ''): ?>
         The subscription for this workspace ended on <?= e(date('d M Y', strtotime($status['paid_until']))) ?>.
+      <?php elseif ($status['trial_ends_at'] !== '' && strtotime((string)$status['trial_ends_at']) < time()): ?>
+        The free trial for this workspace ended on <?= e(date('d M Y', strtotime((string)$status['trial_ends_at']))) ?>.
       <?php else: ?>
         We have not received the subscription payment for this workspace yet.
       <?php endif; ?>

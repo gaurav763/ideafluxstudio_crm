@@ -56,6 +56,22 @@ $loadCharts = true;
 $extraJs = ['assets/js/dashboard.js'];
 require __DIR__ . '/includes/header.php';
 ?>
+<?php
+// One line reminder while the free trial is running.
+$dashBilling = billing_status((int)$user['business_id']);
+if ($dashBilling['state'] === 'trial'):
+    $trialLeft = (int)$dashBilling['trial_days_left'];
+?>
+<div class="card" style="border-color:#BAE6FD;background:#F0F9FF;margin-bottom:16px;">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;">
+    <div style="color:#075985;font-size:0.9rem;">
+      <strong>Free trial: ends in <?= $trialLeft ?> day<?= $trialLeft === 1 ? '' : 's' ?></strong>
+      &middot; <?= e(date('d M Y', strtotime((string)$dashBilling['trial_ends_at']))) ?>
+    </div>
+    <a href="<?= e(app_url('pay.php')) ?>" class="btn btn-primary btn-sm">Pay <?= e(billing_price_label()) ?></a>
+  </div>
+</div>
+<?php endif; ?>
 <div class="page-header">
   <div class="page-header-left">
     <h1>Dashboard</h1>

@@ -46,5 +46,6 @@ $footerUser = current_user();
     <script src="<?= e(app_url($jsFile)) ?>"></script>
   <?php endforeach; ?>
 <?php endif; ?>
+<div style="text-align:center;font-size:.78rem;color:#64748B;padding:18px 12px 26px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap;"><?= legal_footer_links() ?></div>
 </body>
 </html>

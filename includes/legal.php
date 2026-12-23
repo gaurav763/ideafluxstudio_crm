@@ -79,6 +79,15 @@ function legal_pages(): array
 <h2>Deleting your data</h2>
 <p>Cancelling is not deletion. If you also want your data removed, ask us and we will delete the workspace and its records.</p>',
         ],
+        'shipping.php' => [
+            'title' => 'Shipping and Delivery',
+            'body'  => '
+<p>' . $appName . ' is software. Nothing is shipped and no physical goods are sold, so there are no shipping charges, no courier and no delivery address to collect.</p>
+<h2>How delivery works</h2>
+<p>Your workspace is created the moment you sign up and is usable immediately, on any browser, signed in with your email and password. There is nothing to install and nothing to wait for.</p>
+<h2>Access after payment</h2>
+<p>A payment does not deliver anything new: it keeps the workspace you already have open for another month. It reopens within seconds of the payment being confirmed, and the payment confirmation is emailed to you by Razorpay.</p>',
+        ],
         'contact.php' => [
             'title' => 'Contact Us',
             'body'  => '
@@ -170,6 +179,7 @@ function legal_footer_links(): string
         'privacy.php'      => 'Privacy',
         'refunds.php'      => 'Refunds',
         'cancellation.php' => 'Cancellation',
+        'shipping.php'     => 'Shipping',
         'contact.php'      => 'Contact',
     ];
     $out = '';

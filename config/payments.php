@@ -20,6 +20,18 @@ return [
     'plan_name'   => 'IdeaFlux CRM',
     'plan_price'  => 499.00,
     'plan_period' => 'month',
+    // Razorpay online subscription. Keys come from the hosting environment only:
+    // YBT_RAZORPAY_KEY_ID, YBT_RAZORPAY_KEY_SECRET, YBT_RAZORPAY_WEBHOOK_SECRET.
+    // While they are empty the pay page keeps the manual route and nothing else changes.
+    'razorpay'    => [
+        'key_id'         => getenv('YBT_RAZORPAY_KEY_ID') ?: '',
+        'key_secret'     => getenv('YBT_RAZORPAY_KEY_SECRET') ?: '',
+        'webhook_secret' => getenv('YBT_RAZORPAY_WEBHOOK_SECRET') ?: '',
+        'plan_id'        => getenv('YBT_RAZORPAY_PLAN_ID') ?: '',
+        'currency'       => 'INR',
+        'total_count'    => 120,   // monthly charges before Razorpay stops the mandate (10 years)
+        'description'    => 'IdeaFlux CRM monthly subscription',
+    ],
     'plan_benefits' => [
         'One workspace for your whole business: customers, leads, invoices, payments, expenses and reports',
         'GST invoices and quotations with PDF download',

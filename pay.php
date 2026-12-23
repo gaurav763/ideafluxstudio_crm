@@ -20,7 +20,7 @@ if (!is_owner($user)) {
 $bizId = (int)$user['business_id'];
 $plan = billing_plan();
 $status = billing_status($bizId);
-$paid = $status['active'];
+$paid = in_array($status['state'], ['paid', 'owner'], true);
 $configured = billing_configured();
 $ref = $status['ref'];
 $upiUrl = $configured ? billing_upi_url($bizId) : '';

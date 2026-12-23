@@ -86,6 +86,7 @@ $pageRoutes = [
     '/privacy.php' => 'legal.php',
     '/refunds.php' => 'legal.php',
     '/cancellation.php' => 'legal.php',
+    '/shipping.php' => 'legal.php',
     '/contact.php' => 'legal.php',
 ];
 

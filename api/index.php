@@ -82,6 +82,11 @@ $pageRoutes = [
     '/pay.php'             => 'pay.php',
     '/pending.php'         => 'pending.php',
     '/razorpay-webhook.php' => 'razorpay-webhook.php',
+    '/terms.php' => 'legal.php',
+    '/privacy.php' => 'legal.php',
+    '/refunds.php' => 'legal.php',
+    '/cancellation.php' => 'legal.php',
+    '/contact.php' => 'legal.php',
 ];
 
 if (isset($pageRoutes[$uriPath])) {

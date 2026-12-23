@@ -81,6 +81,7 @@ $pageRoutes = [
     '/admin-console.php'   => 'admin-console.php',
     '/pay.php'             => 'pay.php',
     '/pending.php'         => 'pending.php',
+    '/razorpay-webhook.php' => 'razorpay-webhook.php',
 ];
 
 if (isset($pageRoutes[$uriPath])) {

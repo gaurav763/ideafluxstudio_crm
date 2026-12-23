@@ -202,7 +202,7 @@ function billing_upi_url(int $businessId): string
 function billing_gate_exempt_pages(): array
 {
     return [
-        'pay.php', 'pending.php', 'logout.php', 'login.php', 'signup.php',
+        'pay.php', 'pending.php', 'razorpay-webhook.php', 'logout.php', 'login.php', 'signup.php',
         'forgot-password.php', 'reset-password.php', 'index.php',
         'admin.php', 'admin-console.php',
     ];

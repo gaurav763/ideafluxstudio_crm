@@ -193,8 +193,6 @@ function razorpay_start_subscription(int $businessId, array $owner = []): array
             'business_id' => (string)$businessId,
             'ref'         => billing_ref_code($businessId),
         ],
-        'callback_url'    => razorpay_public_base() . '/pay.php?rzp=return',
-        'callback_method' => 'get',
     ];
     $res = razorpay_api('POST', 'subscriptions', $body);
     if (!$res['ok']) {

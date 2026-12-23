@@ -287,6 +287,13 @@ function pc_card(string $label, string $value, string $sub = ''): void
             <?php elseif ($billing['state'] === 'paid'): ?>
               <span class="pc-badge pc-ok">Paid</span>
               <div class="pc-muted">until <?= e(date('d M Y', strtotime($billing['paid_until']))) ?></div>
+              <?php $rzp = razorpay_payment_summary((int)$w['id']); ?>
+              <?php if ($rzp['last_payment_id'] !== ''): ?>
+                <div class="pc-muted" style="font-size:.72rem;">Razorpay <?= e($rzp['last_payment_id']) ?></div>
+              <?php endif; ?>
+              <?php if ($rzp['subscription_id'] !== '' && $rzp['status'] !== ''): ?>
+                <div class="pc-muted" style="font-size:.72rem;">auto-renew · <?= e($rzp['status']) ?></div>
+              <?php endif; ?>
             <?php elseif ($billing['state'] === 'trial'): ?>
               <span class="pc-badge pc-trial">Trial</span>
               <div class="pc-muted"><?= (int)$billing['trial_days_left'] ?> day<?= (int)$billing['trial_days_left'] === 1 ? '' : 's' ?> left</div>

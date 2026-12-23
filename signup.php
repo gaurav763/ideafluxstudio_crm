@@ -71,7 +71,7 @@ if (is_post()) {
         );
     } else {
         try {
-            DB::transaction(static function () use ($old, $email, $password): int {
+            $newBizId = DB::transaction(static function () use ($old, $email, $password): int {
                 sync_permissions_catalog();
 
                 DB::query("INSERT IGNORE INTO roles (slug, name, description, is_system) VALUES ('owner', 'Owner', 'Full administrative & approval access', 1)");
@@ -123,6 +123,11 @@ if (is_post()) {
                 return $bizId;
             });
 
+            // Every new workspace starts its free trial from the moment it is created.
+            if ($newBizId > 0) {
+                billing_start_trial($newBizId);
+            }
+
             DB::insert(
                 "INSERT INTO login_attempts (email, ip_address, succeeded, reason) VALUES (?, ?, 1, 'signup')",
                 [$email, $ip]
@@ -130,7 +135,7 @@ if (is_post()) {
 
             $login = auth_attempt_login($email, $password, false);
             if ($login['ok']) {
-                flash('success', 'Workspace created. Pay the first month to unlock it.');
+                flash('success', 'Workspace created. ' . billing_trial_days() . ' days free, then pay to keep it.');
                 redirect('pay.php');
             }
             flash('success', 'Workspace created. Please sign in.');

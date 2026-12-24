@@ -110,10 +110,6 @@ function auth_attempt_login(string $email, string $password, bool $remember = fa
         return ['ok' => false, 'error' => 'Please enter both your email address and password.'];
     }
 
-    if (auth_is_rate_limited($email, $ip)) {
-        return ['ok' => false, 'error' => 'Too many failed login attempts. Please wait 15 minutes before trying again.'];
-    }
-
     $user = DB::fetchOne(
         'SELECT u.*, b.is_active AS business_active
          FROM users u
@@ -122,7 +118,17 @@ function auth_attempt_login(string $email, string $password, bool $remember = fa
         [$email]
     );
 
-    if (!$user || !password_verify($password, (string)$user['password_hash'])) {
+    // Say what is actually wrong: an address no workspace uses is not a wrong password,
+    // and it should not cost the person a 15 minute lockout to find that out.
+    if (!$user) {
+        return ['ok' => false, 'error' => 'No workspace uses this email address. Check the address, or create a workspace.'];
+    }
+
+    if (auth_is_rate_limited($email, $ip)) {
+        return ['ok' => false, 'error' => 'Too many failed attempts for this email. Please wait 15 minutes and try again.'];
+    }
+
+    if (!password_verify($password, (string)$user['password_hash'])) {
         DB::insert(
             'INSERT INTO login_attempts (email, ip_address, succeeded, reason) VALUES (?, ?, 0, ?)',
             [$email, $ip, 'invalid_credentials']

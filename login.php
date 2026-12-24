@@ -92,7 +92,7 @@ $demoEnabled = (int)DB::fetchValue('SELECT COUNT(*) FROM businesses WHERE is_dem
           <input type="checkbox" name="remember" value="1">
           <span>Keep me signed in</span>
         </label>
-        <a href="<?= e(app_url('forgot-password.php')) ?>" class="text-sm">Forgot password?</a>
+        <span class="text-sm text-muted">Forgot your password? Ask your workspace provider to set a new one.</span>
       </div>
 
       <button type="submit" class="btn btn-primary btn-lg w-full">Sign In</button>

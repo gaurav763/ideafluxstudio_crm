@@ -44,6 +44,29 @@ if (is_post()) {
         }
     }
 
+    if ($action === 'set_owner_password') {
+        $id = safe_int($_POST['business_id'] ?? 0);
+        $newPass = (string)($_POST['owner_password'] ?? '');
+        $newPass2 = (string)($_POST['owner_password_confirm'] ?? '');
+        $owner = DB::fetchOne("SELECT id, email FROM users WHERE business_id = ? AND role_slug = 'owner' ORDER BY id LIMIT 1", [$id]);
+        if (!$owner) {
+            $notice = 'That workspace has no owner account to set a password for.';
+            $noticeType = 'error';
+        } elseif (strlen($newPass) < 10) {
+            $notice = 'The new owner password must be at least 10 characters.';
+            $noticeType = 'error';
+        } elseif ($newPass !== $newPass2) {
+            $notice = 'The two owner passwords do not match.';
+            $noticeType = 'error';
+        } else {
+            DB::query('UPDATE users SET password_hash = ?, password_changed_at = NOW() WHERE id = ?', [password_hash($newPass, PASSWORD_DEFAULT), (int)$owner['id']]);
+            DB::query('UPDATE user_sessions SET revoked_at = NOW() WHERE user_id = ? AND revoked_at IS NULL', [(int)$owner['id']]);
+            app_log('info', 'Operator set a new owner password for ' . $owner['email']);
+            log_activity($id, null, 'auth.password_set_by_operator', 'Owner password set by the operator console', 'user', (int)$owner['id']);
+            $notice = 'New password set for ' . $owner['email'] . '. They will need to sign in again with it.';
+        }
+    }
+
     if ($action === 'mark_paid' || $action === 'mark_unpaid') {
         $id = safe_int($_POST['business_id'] ?? 0);
         $biz = DB::fetchOne('SELECT id, name FROM businesses WHERE id = ?', [$id]);
@@ -356,6 +379,18 @@ function pc_card(string $label, string $value, string $sub = ''): void
                 <?php endif; ?>
               </form>
             </div>
+            <details style="margin-top:8px;">
+              <summary class="pc-muted" style="cursor:pointer;">Set owner password</summary>
+              <form method="post" action="<?= e(app_url('admin-console.php')) ?>" class="pc-inline" style="margin-top:6px;">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="set_owner_password">
+                <input type="hidden" name="business_id" value="<?= (int)$w['id'] ?>">
+                <input type="password" name="owner_password" class="pc-input" placeholder="New password (10+ characters)" minlength="10" required autocomplete="new-password">
+                <input type="password" name="owner_password_confirm" class="pc-input" placeholder="Repeat new password" minlength="10" required autocomplete="new-password">
+                <button type="submit" class="pc-btn">Set password</button>
+              </form>
+              <p class="pc-note">Sets the workspace owner's password and signs their open sessions out. Use when a customer is locked out.</p>
+            </details>
             <details style="margin-top:8px;">
               <summary class="pc-muted" style="cursor:pointer;">Delete workspace</summary>
               <form method="post" action="<?= e(app_url('admin-console.php')) ?>" class="pc-inline" style="margin-top:6px;">

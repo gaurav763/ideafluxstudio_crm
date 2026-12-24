@@ -1,29 +1,20 @@
 <?php
+/**
+ * Password resets are handled by the workspace provider, not by email.
+ *
+ * This page used to mint a reset token nobody ever received. Until there is a mailer
+ * that actually delivers a link, it says plainly what to do instead of pretending.
+ */
+
+declare(strict_types=1);
+
 require_once __DIR__ . '/includes/bootstrap.php';
-
-$message = '';
-$demoResetLink = '';
-
-if (is_post()) {
-    csrf_require();
-    $email = trim((string)($_POST['email'] ?? ''));
-    if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        $token = auth_create_password_reset($email);
-        // Generic response avoids account enumeration
-        $message = 'If an active account matches that email, a single-use password reset link has been generated (valid for 1 hour).';
-        if ($token && app_config('app.env') === 'development') {
-            $demoResetLink = app_url('reset-password.php?token=' . rawurlencode($token));
-        }
-    } else {
-        $message = 'Please enter a valid email address.';
-    }
-}
 ?><!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Forgot Password — <?= e(app_config('app.name')) ?></title>
+  <title>Password help — <?= e(app_config('app.name')) ?></title>
   <link rel="stylesheet" href="<?= e(app_url('assets/css/themes.css')) ?>">
   <link rel="stylesheet" href="<?= e(app_url('assets/css/global.css')) ?>">
   <link rel="stylesheet" href="<?= e(app_url('assets/css/components.css')) ?>">
@@ -32,40 +23,23 @@ if (is_post()) {
 <div class="auth-page">
   <div class="auth-card">
     <div class="auth-brand">
-      <span class="brand-mark" style="width:38px;height:38px;font-size:12px;">IF</span>
+      <span class="brand-mark" style="width:38px;height:40px;font-size:13px;">IF</span>
       <div>
-        <h1 style="font-size:1.15rem;">Reset Password</h1>
-        <p class="text-xs text-muted mb-0">Request a single-use reset link</p>
+        <h1 style="font-size:1.15rem;">Password help</h1>
+        <p class="text-xs text-muted mb-0">How to get back in</p>
       </div>
     </div>
 
-    <?php if ($message !== ''): ?>
-      <div class="alert alert-info mb-3">
-        <?= icon('info-circle', 16) ?>
-        <span><?= e($message) ?></span>
-      </div>
-    <?php endif; ?>
-
-    <?php if ($demoResetLink !== ''): ?>
-      <div class="alert alert-warning mb-3" style="flex-direction:column;align-items:flex-start;">
-        <strong>Local Development Reset Link:</strong>
-        <a href="<?= e($demoResetLink) ?>" style="word-break:break-all;font-size:0.8rem;"><?= e($demoResetLink) ?></a>
-      </div>
-    <?php endif; ?>
-
-    <form method="post" action="<?= e(app_url('forgot-password.php')) ?>">
-      <?= csrf_field() ?>
-      <div class="form-group">
-        <label class="form-label" for="email">Account Email</label>
-        <input type="email" id="email" name="email" class="form-control" required placeholder="you@company.com">
-      </div>
-      <button type="submit" class="btn btn-primary w-full mt-2">Send Reset Link</button>
-    </form>
-
-    <div class="text-center mt-4">
-      <a href="<?= e(app_url('login.php')) ?>" class="text-sm"><?= icon('arrow-left', 14) ?> Back to Sign In</a>
+    <div class="alert alert-info mb-3">
+      <?= icon('info-circle', 16) ?>
+      <span>Passwords are set by whoever runs your workspace. Ask them to set a new one for you — they can do it in a moment and you can change it yourself afterwards from your Profile page.</span>
     </div>
+
+    <p class="text-sm text-muted">Once your provider sets a new password, sign in with your email address and that password, then change it at <code class="font-mono">Profile</code> so only you know it.</p>
+
+    <a href="<?= e(app_url('login.php')) ?>" class="btn btn-primary btn-lg w-full mt-2">Back to sign in</a>
   </div>
 </div>
+<div style="text-align:center;font-size:.78rem;color:#64748B;padding:18px 12px 26px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap;"><?= legal_footer_links() ?></div>
 </body>
 </html>

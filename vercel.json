@@ -18,5 +18,11 @@
       "src": "/(.*)",
       "dest": "/api/index.php"
     }
+  ],
+  "crons": [
+    {
+      "path": "/backup-cron.php",
+      "schedule": "0 20 * * *"
+    }
   ]
 }

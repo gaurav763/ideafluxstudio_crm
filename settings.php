@@ -622,6 +622,16 @@ require __DIR__ . '/includes/header.php';
       </div></div>
 
     <?php elseif ($tab === 'data'): ?>
+      <div class="card mb-4"><div class="card-header"><h3 class="card-title">Download my data</h3><span class="text-xs text-muted">One zip, CSV files, this workspace only</span></div>
+        <div class="card-body">
+          <p class="text-sm text-muted" style="margin:0 0 10px;">Every record this workspace holds - customers, leads, quotations, invoices, payments, expenses, products and tasks - as CSV files in a single zip. Your data stays yours; take a copy whenever you like.</p>
+          <?php if ((string)($user['role_slug'] ?? '') === 'owner'): ?>
+            <a href="<?= e(app_url('export.php')) ?>" class="btn btn-primary btn-sm"><?= icon('download', 15) ?> Download my data (.zip)</a>
+          <?php else: ?>
+            <span class="text-xs text-muted">Only the workspace Owner can download the full export.</span>
+          <?php endif; ?>
+        </div>
+      </div>
       <div class="card"><div class="card-header"><h3 class="card-title">Authorized Data Exports</h3></div>
         <div class="card-body flex flex-wrap gap-2">
           <a href="customers.php?export=csv" class="btn btn-outline btn-sm"><?= icon('download', 15) ?> Export Customers CSV</a>

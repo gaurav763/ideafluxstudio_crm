@@ -82,6 +82,7 @@ $pageRoutes = [
     '/pay.php'             => 'pay.php',
     '/pending.php'         => 'pending.php',
     '/razorpay-webhook.php' => 'razorpay-webhook.php',
+    '/google-auth.php'      => 'google-auth.php',
     '/terms.php' => 'legal.php',
     '/privacy.php' => 'legal.php',
     '/refunds.php' => 'legal.php',

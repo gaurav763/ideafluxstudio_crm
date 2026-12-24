@@ -143,6 +143,19 @@ function auth_attempt_login(string $email, string $password, bool $remember = fa
         DB::query('UPDATE users SET password_hash = ? WHERE id = ?', [password_hash($password, PASSWORD_DEFAULT), (int)$user['id']]);
     }
 
+    auth_start_session_for_user($user, $remember, 'auth.login');
+    return ['ok' => true, 'user' => $user];
+}
+
+/**
+ * Open a signed-in session for a user row that has already been authenticated, by a
+ * password or by a verified Google token. Everything that makes a session (id rotation,
+ * the database row, the CSRF token, the optional remember cookie) lives here once.
+ */
+function auth_start_session_for_user(array $user, bool $remember = false, string $reason = 'auth.login'): void
+{
+    $ip = client_ip();
+
     // Regenerate session ID to prevent session fixation
     session_regenerate_id(true);
     $sessToken = bin2hex(random_bytes(32));
@@ -156,7 +169,7 @@ function auth_attempt_login(string $email, string $password, bool $remember = fa
 
     DB::insert(
         'INSERT INTO login_attempts (email, ip_address, succeeded, reason) VALUES (?, ?, 1, ?)',
-        [$email, $ip, 'ok']
+        [strtolower((string)$user['email']), $ip, 'ok']
     );
 
     DB::query(
@@ -182,8 +195,7 @@ function auth_attempt_login(string $email, string $password, bool $remember = fa
         ]);
     }
 
-    log_activity((int)$user['business_id'], (int)$user['id'], 'auth.login', $user['full_name'] . ' signed in', 'user', (int)$user['id']);
-    return ['ok' => true, 'user' => $user];
+    log_activity((int)$user['business_id'], (int)$user['id'], $reason, $user['full_name'] . ' signed in', 'user', (int)$user['id']);
 }
 
 function auth_destroy_session(): void

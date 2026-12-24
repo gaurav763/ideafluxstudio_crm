@@ -98,6 +98,8 @@ $demoEnabled = (int)DB::fetchValue('SELECT COUNT(*) FROM businesses WHERE is_dem
       <button type="submit" class="btn btn-primary btn-lg w-full">Sign In</button>
     </form>
 
+    <?= google_signin_block() ?>
+
     <?php if ($demoEnabled): ?>
       <div class="mt-4" style="padding:12px 14px;background:var(--bg-page);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:0.8rem;">
         <div class="font-semibold mb-1" style="color:var(--primary-dark);">Demo Workspace Accounts</div>

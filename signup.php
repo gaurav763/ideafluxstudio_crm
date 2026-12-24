@@ -228,6 +228,8 @@ if (is_post()) {
       <button type="submit" class="btn btn-primary btn-lg w-full mt-2">Create workspace</button>
     </form>
 
+    <?= google_signin_block() ?>
+
     <p class="text-sm text-center mt-4 mb-0">
       Already have an account? <a href="<?= e(app_url('login.php')) ?>">Sign in</a>
     </p>

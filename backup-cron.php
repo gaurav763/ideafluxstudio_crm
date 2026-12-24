@@ -16,7 +16,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/includes/bootstrap.php';
 
-$expected = (string)(getenv('YBT_BACKUP_CRON_SECRET') ?: '');
+$expected = (string)(getenv('YBT_BACKUP_CRON_SECRET') ?: (getenv('CRON_SECRET') ?: ''));
 $given    = (string)($_GET['secret'] ?? ($_SERVER['HTTP_X_BACKUP_SECRET'] ?? ''));
 if ($given === '') {
     // Vercel's scheduler sends the value of CRON_SECRET as a bearer token.

@@ -31,8 +31,8 @@ if (is_post()) {
         if (!password_verify($current, (string)$admin['password_hash'])) {
             $notice = 'Your current password is not correct.';
             $noticeType = 'error';
-        } elseif (strlen($new) < 10) {
-            $notice = 'The new password must be at least 10 characters.';
+        } elseif (strlen($new) < 8) {
+            $notice = 'The new password must be at least 8 characters.';
             $noticeType = 'error';
         } elseif ($new !== $confirm) {
             $notice = 'The two new passwords do not match.';
@@ -41,6 +41,43 @@ if (is_post()) {
             DB::query('UPDATE platform_admins SET password_hash = ? WHERE id = ?', [password_hash($new, PASSWORD_DEFAULT), (int)$admin['id']]);
             app_log('info', 'Platform admin password changed: ' . $admin['email']);
             $notice = 'Admin password updated.';
+        }
+    }
+
+    if ($action === 'clear_lockout') {
+        $id = safe_int($_POST['business_id'] ?? 0);
+        $owner = DB::fetchOne("SELECT id, email FROM users WHERE business_id = ? AND role_slug = 'owner' ORDER BY id LIMIT 1", [$id]);
+        if (!$owner) {
+            $notice = 'That workspace has no owner account.';
+            $noticeType = 'error';
+        } else {
+            // The limiter counts failures by email and by IP, so clear both: every
+            // failed attempt for this workspace's people, and the addresses those
+            // attempts came from.
+            $emails = array_map(static fn(array $r): string => strtolower((string)$r['email']), DB::fetchAll('SELECT email FROM users WHERE business_id = ?', [$id]));
+            $emails = array_values(array_filter($emails));
+            $ips = [];
+            if ($emails) {
+                $in = implode(',', array_fill(0, count($emails), '?'));
+                $rows = DB::fetchAll("SELECT DISTINCT ip_address FROM login_attempts WHERE succeeded = 0 AND email IN ({$in})", $emails);
+                foreach ($rows as $r) {
+                    if ((string)$r['ip_address'] !== '') {
+                        $ips[] = (string)$r['ip_address'];
+                    }
+                }
+            }
+            if ($emails) {
+                $in = implode(',', array_fill(0, count($emails), '?'));
+                $sql = "DELETE FROM login_attempts WHERE succeeded = 0 AND email IN ({$in})";
+                DB::query($sql, $emails);
+            }
+            if ($ips) {
+                $in = implode(',', array_fill(0, count($ips), '?'));
+                DB::query("DELETE FROM login_attempts WHERE succeeded = 0 AND ip_address IN ({$in})", $ips);
+            }
+            app_log('info', 'Operator cleared login lockout for ' . $owner['email']);
+            log_activity($id, null, 'auth.lockout_cleared', 'Login lockout cleared by the operator console', 'user', (int)$owner['id']);
+            $notice = 'Failed-attempt records cleared for ' . $owner['email'] . '. They can sign in now.';
         }
     }
 
@@ -379,6 +416,16 @@ function pc_card(string $label, string $value, string $sub = ''): void
                 <?php endif; ?>
               </form>
             </div>
+            <details style="margin-top:8px;">
+              <summary class="pc-muted" style="cursor:pointer;">Clear login lockout</summary>
+              <form method="post" action="<?= e(app_url('admin-console.php')) ?>" class="pc-inline" style="margin-top:6px;">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="clear_lockout">
+                <input type="hidden" name="business_id" value="<?= (int)$w['id'] ?>">
+                <button type="submit" class="pc-btn">Clear failed attempts</button>
+              </form>
+              <p class="pc-note">Lets this workspace's owner sign in immediately after a lockout. Their password is not changed.</p>
+            </details>
             <details style="margin-top:8px;">
               <summary class="pc-muted" style="cursor:pointer;">Set owner password</summary>
               <form method="post" action="<?= e(app_url('admin-console.php')) ?>" class="pc-inline" style="margin-top:6px;">

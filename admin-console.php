@@ -89,7 +89,7 @@ if (is_post()) {
         if (!$owner) {
             $notice = 'That workspace has no owner account to set a password for.';
             $noticeType = 'error';
-        } elseif (strlen($newPass) < 10) {
+        } elseif (strlen($newPass) < 8) {
             $notice = 'The new owner password must be at least 10 characters.';
             $noticeType = 'error';
         } elseif ($newPass !== $newPass2) {
@@ -432,7 +432,7 @@ function pc_card(string $label, string $value, string $sub = ''): void
                 <?= csrf_field() ?>
                 <input type="hidden" name="action" value="set_owner_password">
                 <input type="hidden" name="business_id" value="<?= (int)$w['id'] ?>">
-                <input type="password" name="owner_password" class="pc-input" placeholder="New password (10+ characters)" minlength="10" required autocomplete="new-password">
+                <input type="password" name="owner_password" class="pc-input" placeholder="New password (8+ characters)" minlength="8" required autocomplete="new-password">
                 <input type="password" name="owner_password_confirm" class="pc-input" placeholder="Repeat new password" minlength="10" required autocomplete="new-password">
                 <button type="submit" class="pc-btn">Set password</button>
               </form>
@@ -465,7 +465,7 @@ function pc_card(string $label, string $value, string $sub = ''): void
       <?= csrf_field() ?>
       <input type="hidden" name="action" value="change_password">
       <input type="password" name="current_password" class="pc-input" placeholder="Current password" required autocomplete="current-password">
-      <input type="password" name="new_password" class="pc-input" placeholder="New password (10+ characters)" required autocomplete="new-password">
+      <input type="password" name="new_password" class="pc-input" placeholder="New password (8+ characters)" required autocomplete="new-password">
       <input type="password" name="confirm_password" class="pc-input" placeholder="Repeat new password" required autocomplete="new-password">
       <button type="submit" class="pc-btn">Update password</button>
     </form>
